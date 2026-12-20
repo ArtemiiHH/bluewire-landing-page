@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "src/styles.css"
+        ],
+        "createdAt": "2026-12-20T18:05:45.183Z",
+        "reason": "Codex retained the footer wordmark spotlight specified in AGENTS.md line 369. The gradient clips the pointer-driven light to the lettering."
+      }
+    ]
+  }
+}
