@@ -11,6 +11,7 @@ import {
   AnimatePresence,
   MotionConfig,
   useReducedMotion,
+  useSpring,
 } from "framer-motion";
 import { X, Copy, Check, Play, ArrowUpRight } from "lucide-react";
 import { products, request, response, docs } from "./data";
@@ -34,13 +35,27 @@ function Products() {
       </div>
       <div className="tiles">
         {products.map(([id, title, desc], i) => (
-          <button id={id} className="tile" key={id} onClick={() => open(id)}>
+          <button
+            id={id}
+            className="tile"
+            key={id}
+            onFocus={({ currentTarget }) => {
+              if (currentTarget.matches(":focus-visible")) {
+                currentTarget.scrollIntoView({
+                  block: "nearest",
+                  inline: "start",
+                  behavior: "instant",
+                });
+              }
+            }}
+            onClick={() => open(id)}
+          >
             <motion.div
               className="shot"
               initial={still ? false : { clipPath: "inset(0 0 100% 0)" }}
               whileInView={{ clipPath: "inset(0 0 0% 0)" }}
               viewport={{ once: true }}
-              transition={{ duration: 0.88, ease, delay: (i % 2) * 0.1 }}
+              transition={{ duration: 0.88, ease, delay: i * 0.08 }}
             >
               <Photo name={id} />
             </motion.div>
@@ -204,20 +219,96 @@ function Developers() {
 function FinalCTA() {
   const { ref, y, active } = useScene();
   return (
-    <section ref={ref} className={"end " + (active ? "active" : "")}>
-      <motion.div style={{ y }}>
-        <Photo name="cta" />
-      </motion.div>
-      <h2>
-        <Reveal>Let's move money.</Reveal>
-      </h2>
-      <p>Wherever your business is going, we'll help you get there.</p>
-      <Action />
+    <section ref={ref} className="cta-frame">
+      <div className={"end " + (active ? "active" : "")}>
+        <motion.div style={{ y }}>
+          <Photo name="cta" />
+        </motion.div>
+        <h2>
+          <Reveal>Let's move money.</Reveal>
+        </h2>
+        <p>Wherever your business is going, we'll help you get there.</p>
+        <Action />
+      </div>
     </section>
   );
 }
+function useFooterLift(still) {
+  const y = useSpring(0, { stiffness: 340, damping: 27 });
+  useEffect(() => {
+    if (still) {
+      y.jump(0);
+      return;
+    }
+    let distance = 0;
+    let timer;
+    let touchY;
+    function release() {
+      clearTimeout(timer);
+      distance = 0;
+      y.set(0);
+    }
+    function pull(delta) {
+      const remaining =
+        document.documentElement.scrollHeight -
+        window.innerHeight -
+        window.scrollY;
+      if (
+        remaining > 1 ||
+        delta <= 0 ||
+        document.querySelector("dialog[open]")
+      ) {
+        if (distance) release();
+        return;
+      }
+      const limit = window.innerWidth <= 760 ? 46 : 76;
+      distance = Math.min(distance + delta, 500);
+      y.set(-limit * (1 - Math.exp(-distance / 115)));
+      clearTimeout(timer);
+      timer = setTimeout(release, 125);
+    }
+    function wheel(event) {
+      if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY))
+        return;
+      const unit =
+        event.deltaMode === 1
+          ? 16
+          : event.deltaMode === 2
+            ? window.innerHeight
+            : 1;
+      pull(event.deltaY * unit);
+    }
+    function touch(event) {
+      const next =
+        event.touches.length === 1 ? event.touches[0].clientY : undefined;
+      if (event.type === "touchmove" && touchY != null && next != null) {
+        pull((touchY - next) * 1.8);
+      }
+      touchY = next;
+    }
+    const handlers = {
+      wheel,
+      touchstart: touch,
+      touchmove: touch,
+      touchend: release,
+      touchcancel: release,
+    };
+    for (const [type, handler] of Object.entries(handlers)) {
+      window.addEventListener(type, handler, { passive: true });
+    }
+    return () => {
+      clearTimeout(timer);
+      for (const [type, handler] of Object.entries(handlers)) {
+        window.removeEventListener(type, handler);
+      }
+    };
+  }, [still, y]);
+  return y;
+}
+
 function Footer() {
   const { open, still } = useContext(Site);
+  const y = useFooterLift(still);
   const cols = {
     Products: products.map(([id, title]) => [title, id]),
     Developers: [
@@ -229,38 +320,44 @@ function Footer() {
     Company: [["About"], ["Contact", "Get started"]],
   };
   return (
-    <footer className="wrap">
-      <div className="columns">
-        <h3>The current beneath commerce.</h3>
-        {Object.entries(cols).map(([title, links]) => (
-          <div key={title}>
-            <strong>{title}</strong>
-            {links.map(([label, key]) => (
-              <button key={label} onClick={() => open(key || label)}>
-                {label}
-              </button>
+    <footer>
+      <motion.div className="footer-surface" style={{ y }}>
+        <div className="wrap">
+          <div className="columns">
+            <h3>The current beneath commerce.</h3>
+            {Object.entries(cols).map(([title, links]) => (
+              <div key={title}>
+                <strong>{title}</strong>
+                {links.map(([label, key]) => (
+                  <button key={label} onClick={() => open(key || label)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
             ))}
           </div>
-        ))}
-      </div>
-      <div className="legal">
-        <span>© 2026 Bluewire</span>
-        <span>Concept by DesignMaxxing Studio</span>
-      </div>
-      <a
-        className="giant"
-        href="#home"
-        aria-label="Bluewire home"
-        onPointerMove={(e) => {
-          if (!still)
-            e.currentTarget.style.setProperty(
-              "--x",
-              e.clientX - e.currentTarget.getBoundingClientRect().left + "px",
-            );
-        }}
-      >
-        <Reveal>bluewire.</Reveal>
-      </a>
+          <div className="legal">
+            <span>© 2026 Bluewire</span>
+            <span>Concept by DesignMaxxing Studio</span>
+          </div>
+          <a
+            className="giant"
+            href="#home"
+            aria-label="Bluewire home"
+            onPointerMove={(e) => {
+              if (!still)
+                e.currentTarget.style.setProperty(
+                  "--x",
+                  e.clientX -
+                    e.currentTarget.getBoundingClientRect().left +
+                    "px",
+                );
+            }}
+          >
+            <Reveal>bluewire.</Reveal>
+          </a>
+        </div>
+      </motion.div>
     </footer>
   );
 }
