@@ -1,21 +1,58 @@
 import { useContext, useEffect, useRef, useState } from "react";
-import { motion, useSpring, useTransform } from "framer-motion";
-import { ArrowDown, Menu, X, Pause, Play } from "lucide-react";
-import { Site, Photo, Reveal, Action, useScene, ease } from "./ui";
-import { products } from "./data";
+import { motion, useInView } from "framer-motion";
+import { useScramble } from "use-scramble";
+import { Menu, X } from "lucide-react";
+import { Site, Reveal, Action, ease } from "./ui";
+
+const phrase = "in motion.";
+
+function ScrambledPhrase() {
+  const { ref, replay } = useScramble({
+    text: phrase,
+    playOnMount: false,
+    range: [97, 122],
+    ignore: [" ", "."],
+    speed: 0.4,
+    scramble: 4,
+    seed: 2,
+    overdrive: false,
+    onAnimationFrame(value) {
+      const node = ref.current;
+      if (!node) return;
+      const scale =
+        value === phrase
+          ? 1
+          : node.parentElement.offsetWidth / node.offsetWidth;
+      node.style.transform = "scaleX(" + scale + ")";
+    },
+  });
+
+  useEffect(() => {
+    const timer = setInterval(replay, 4000);
+    return () => clearInterval(timer);
+  }, [replay]);
+
+  return (
+    <span className="scramble">
+      <span className="scramble-original">{phrase}</span>
+      <span ref={ref} className="scramble-letters" aria-hidden="true">
+        {phrase}
+      </span>
+    </span>
+  );
+}
+
 export default function Hero() {
-  const { still, toggle, reduced } = useContext(Site);
+  const { still } = useContext(Site);
   const [menu, setMenu] = useState(false);
   const trigger = useRef(null);
   const links = useRef(null);
   useEffect(() => {
     if (menu) links.current.querySelector("a").focus({ preventScroll: true });
   }, [menu]);
-  const { ref, active, progress } = useScene();
-  const scale = useTransform(progress, [0.5, 1], [1, 0.83]);
-  const x = useSpring(0, { stiffness: 65, damping: 20 });
-  const y = useSpring(0, { stiffness: 65, damping: 20 });
-  const rotateY = useTransform(x, [-22, 22], [-5, 5]);
+  const ref = useRef(null);
+  const visible = useInView(ref);
+  const active = visible && !still;
   const enter = (delay) => ({
     initial: still ? false : { opacity: 0, y: 14 },
     animate: { opacity: 1, y: 0 },
@@ -72,7 +109,9 @@ export default function Hero() {
             <h1>
               <Reveal>Money is always</Reveal>{" "}
               <Reveal delay={0.09}>
-                in motion<span>.</span>
+                <mark className="motion-highlight">
+                  {active ? <ScrambledPhrase /> : phrase}
+                </mark>
               </Reveal>
             </h1>
             <motion.p {...enter(0.22)}>
@@ -86,62 +125,24 @@ export default function Hero() {
               </a>
             </motion.div>
           </div>
-          <div
-            className="stage"
-            onPointerMove={(e) => {
-              if (!active || e.pointerType !== "mouse") return;
-              const b = e.currentTarget.getBoundingClientRect();
-              x.set(((e.clientX - b.left) / b.width - 0.5) * 44);
-              y.set(((e.clientY - b.top) / b.height - 0.5) * 36);
-            }}
-            onPointerLeave={() => {
-              x.set(0);
-              y.set(0);
-            }}
-          >
+          <div className="stage">
             <motion.div
               className="art"
-              style={still ? {} : { x, y, rotateY, scale }}
               initial={still ? false : { opacity: 0, filter: "blur(16px)" }}
               animate={{ opacity: 1, filter: "blur(0px)" }}
               transition={{ duration: 1.15, ease }}
             >
-              <Photo
-                name="hero"
-                alt="Two suspended payment forms illuminated in cobalt blue"
+              <img
+                src="/images/handoff.jpg"
+                width="1024"
+                height="1024"
+                fetchpriority="high"
+                alt="Two hands exchanging a green payment card"
               />
               <div className="bloom" />
             </motion.div>
           </div>
         </div>
-        <motion.div className="base" {...enter(0.42)}>
-          <div className="capabilities">
-            {products.slice(0, 3).map(([id, title, , Icon]) => (
-              <a key={id} href={"#" + id}>
-                <Icon size={20} />
-                {title}
-              </a>
-            ))}
-          </div>
-          <div className="controls">
-            {!reduced && (
-              <button
-                title={still ? "Resume motion" : "Pause motion"}
-                aria-label={still ? "Resume motion" : "Pause motion"}
-                onClick={toggle}
-              >
-                {still ? <Play size={16} /> : <Pause size={16} />}
-              </button>
-            )}
-            <a
-              className="down"
-              href="#products"
-              aria-label="Scroll to products"
-            >
-              <ArrowDown size={22} />
-            </a>
-          </div>
-        </motion.div>
       </motion.div>
     </section>
   );

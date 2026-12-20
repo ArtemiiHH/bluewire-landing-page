@@ -13,9 +13,9 @@ import {
   useReducedMotion,
   useSpring,
 } from "framer-motion";
-import { X, Copy, Check, Play, ArrowUpRight } from "lucide-react";
+import { X, Copy, Check, Play } from "lucide-react";
 import { products, request, response, docs } from "./data";
-import { Site, Photo, Reveal, Action, useScene, ease } from "./ui";
+import { Site, Photo, Reveal, Action, ActionArrow, useScene, ease } from "./ui";
 import Hero from "./Hero";
 import Dashboard from "./Dashboard";
 import "./styles.css";
@@ -63,7 +63,7 @@ function Products() {
             <p>{desc}</p>
             <span className="action">
               Explore {id}
-              <ArrowUpRight size={18} />
+              <ActionArrow />
             </span>
           </button>
         ))}

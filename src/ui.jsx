@@ -20,8 +20,7 @@ export function useScene() {
   };
 }
 export function Photo({ name, alt = "", ...props }) {
-  const hero = name === "hero";
-  const width = hero ? 1280 : name === "cta" ? 1800 : 1024;
+  const width = name === "cta" ? 1800 : 1024;
   return (
     <img
       alt={alt}
@@ -36,8 +35,7 @@ export function Photo({ name, alt = "", ...props }) {
         "w"
       }
       sizes={name === "cta" ? "100vw" : "(max-width:760px) 100vw, 55vw"}
-      loading={hero ? "eager" : "lazy"}
-      fetchpriority={hero ? "high" : "auto"}
+      loading="lazy"
       {...props}
     />
   );
@@ -58,10 +56,17 @@ export function Reveal({ children, delay = 0 }) {
     </span>
   );
 }
+export function ActionArrow() {
+  return (
+    <span className="action-arrow" aria-hidden="true">
+      <ArrowUpRight />
+    </span>
+  );
+}
 export function Action({
+  kind = "primary",
   children = "Get started",
   href,
-  kind = "primary",
   onClick,
   ...props
 }) {
@@ -75,7 +80,7 @@ export function Action({
       {...props}
     >
       {children}
-      <ArrowUpRight aria-hidden="true" size={19} />
+      <ActionArrow />
     </Tag>
   );
 }
